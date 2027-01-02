@@ -5,6 +5,7 @@ from detector import detect, draw_boxes, load_model
 from severity import ACTIONS, rate
 from video import worst_frame
 from location import pick_on_map, read_gps
+from db import save_report
 
 st.set_page_config(page_title="Road Damage Mapper", page_icon="🛣️", layout="wide")
 
@@ -50,6 +51,16 @@ if uploaded:
         location = pick_on_map(f"map_{uploaded.file_id}")
     if location:
         st.success(f"Location: {location[0]:.5f}, {location[1]:.5f}")
+
+        if location and level:
+         saved = st.session_state.setdefault("saved", set())
+        if st.button("Save report", disabled=uploaded.file_id in saved):
+            save_report(*location, detections, level, ACTIONS[level],
+                        demo=load_model() is None)
+            saved.add(uploaded.file_id)
+            st.rerun()
+        if uploaded.file_id in saved:
+            st.success("Report saved.")
 
 else:
     st.info("Choose a photo or video to begin.")
