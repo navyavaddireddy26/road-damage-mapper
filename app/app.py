@@ -4,6 +4,7 @@ from PIL import Image, ImageOps
 from detector import detect, draw_boxes, load_model
 from severity import ACTIONS, rate
 from video import worst_frame
+from location import pick_on_map, read_gps
 
 st.set_page_config(page_title="Road Damage Mapper", page_icon="🛣️", layout="wide")
 
@@ -42,7 +43,16 @@ if uploaded:
             right.write(f"**{d['label']}**: {d['confidence']:.0%} confidence")
     else:
         right.info("No damage detected.")
+
+    st.subheader("Location")
+    location = None if name.endswith((".mp4", ".mov")) else read_gps(uploaded)
+    if location is None:
+        location = pick_on_map(f"map_{uploaded.file_id}")
+    if location:
+        st.success(f"Location: {location[0]:.5f}, {location[1]:.5f}")
+
 else:
     st.info("Choose a photo or video to begin.")
 
-    
+
+
