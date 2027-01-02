@@ -2,6 +2,7 @@ import streamlit as st
 from PIL import Image, ImageOps
 
 from detector import detect, draw_boxes, load_model
+from severity import ACTIONS, rate
 
 st.set_page_config(page_title="Road Damage Mapper", page_icon="🛣️", layout="wide")
 
@@ -21,8 +22,12 @@ if uploaded:
     left, right = st.columns([2, 1])
     left.image(draw_boxes(image, detections), width="stretch")
 
-    right.subheader("Detected damage")
-    if detections:
+    level = rate(detections, image.width, image.height)
+    right.subheader("Result")
+    if level:
+        types = ", ".join(sorted({d["label"] for d in detections}))
+        show = {"High": right.error, "Medium": right.warning, "Low": right.success}[level]
+        show(f"Detected: {types}, {level} → {ACTIONS[level]}")
         for d in detections:
             right.write(f"**{d['label']}**: {d['confidence']:.0%} confidence")
     else:
@@ -30,4 +35,3 @@ if uploaded:
 else:
     st.info("Choose a photo to begin.")
 
-    
